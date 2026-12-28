@@ -1,0 +1,3 @@
+# Repository tests use the shared R/Python fixtures outside this subdirectory.
+# Run them from a repository checkout, not from the standalone Python sdist.
+prune tests

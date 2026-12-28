@@ -1,0 +1,16 @@
+Package: ASP
+Type: Package
+Title: Adaptive Sample Pooling
+Version: 0.1.0
+Authors@R: person("Yi", "Man", email = "yman4@jhu.edu", role = c("aut", "cre"))
+Description: Select a sample pooling resolution using downstream validation
+    tasks. Fit models on user-prepared candidate datasets, compare existing
+    models or predictions, and combine multiple evaluation tasks using weighted
+    ranks. Return the selected model and an auditable score table. Pooling and
+    metacell construction are intentionally outside the package scope.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: stats
+URL: https://github.com/yiman589/ASP
+BugReports: https://github.com/yiman589/ASP/issues

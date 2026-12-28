@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use ASP, please cite this software."
+title: "ASP: Adaptive Sample Pooling"
+type: software
+authors:
+  - family-names: Man
+    given-names: Yi
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/yiman589/ASP"

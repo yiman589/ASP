@@ -1,0 +1,16 @@
+^python$
+^docs$
+^scripts$
+^\.github$
+^\.git.*$
+^\.Rbuildignore$
+^README\.md$
+^CONTRIBUTING\.md$
+^CHANGELOG\.md$
+^LICENSE\.md$
+^CITATION\.cff$
+^dist$
+^.*\.Rcheck$
+^.*\.tar\.gz$
+^\.venv.*$
+^build$

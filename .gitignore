@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv*/
+build/
+dist/
+*.Rcheck/
+*.tar.gz
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store
+.coverage
+htmlcov/
+*.whl

@@ -1,0 +1,85 @@
+library(ASP)
+fixture <- function(name) read.csv(system.file("extdata", name, package = "ASP"), stringsAsFactors = FALSE)
+near <- function(a, b) stopifnot(isTRUE(all.equal(as.numeric(a), as.numeric(b), tolerance = 1e-12)))
+fails <- function(expr, pattern = NULL) {
+  error <- tryCatch({force(expr); NULL}, error = identity)
+  stopifnot(inherits(error, "error"))
+  if (!is.null(pattern)) stopifnot(grepl(pattern, conditionMessage(error)))
+}
+pred <- fixture("predictions.csv")
+expected <- fixture("expected_metrics.csv")
+for (i in seq_len(nrow(expected))) {
+  row <- expected[i, ]
+  near(score_predictions(pred$y, pred[[row$resolution]], row$metric), row$score)
+}
+training <- list(cell = fixture("training_cell.csv"), fine = fixture("training_fine.csv"))
+validation <- fixture("validation.csv")
+test <- fixture("test.csv")
+result <- select_resolution(training, validation, metric = "MSE")
+stopifnot(result$selected_resolution == "fine", inherits(result$model, "lm"))
+near(result$score, 0); near(result$scores$score[2], 2.5)
+near(predict(result, test[c("x2", "x1")]), test$y)
+fails(predict(result, test), "features exactly")
+renamed <- lapply(training, function(d) {names(d)[3] <- "target"; d[c("x2", "target", "x1")]})
+val <- validation; names(val)[3] <- "target"
+stopifnot(select_resolution(renamed, val, response = "target", metric = "MAE")$selected_resolution == "fine")
+models <- list(fine = result$model)
+existing <- evaluate_models(models, validation, metric = "MSE")
+stopifnot(identical(existing$model, result$model))
+near(existing$score, 0)
+selected <- select_predictions(list(fine = result$predictions), validation$y, "MSE", models = models)
+near(predict(selected, test[c("x1", "x2")]), test$y)
+predictions <- as.list(pred[c("cell", "fine", "coarse")])
+for (metric in c("PCC", "SCC", "MSE", "MAE", "RMSE", "R2"))
+  stopifnot(select_predictions(predictions, pred$y, metric)$selected_resolution == "fine")
+tied <- select_predictions(list(z = 1:2, a = 1:2), 1:2, "MSE")
+stopifnot(tied$selected_resolution == "z", all(tied$scores$rank == 1))
+fails(predict(tied, data.frame(x = 1)), "no model")
+recorded <- select_predictions(list(bad = c(2, 2, 2), ok = 1:3), 1:3, errors = "record")
+stopifnot(recorded$selected_resolution == "ok", identical(recorded$scores$status, c("ok", "error")),
+          is.na(recorded$scores$rank[2]), grepl("undefined", recorded$scores$error[2]))
+for (metric in c("PCC", "SCC", "R2")) fails(score_predictions(c(1, 1), 1:2, metric), "undefined")
+fails(select_predictions(list(bad = c(1, 1)), 1:2, errors = "record"), "no valid candidates")
+fails(select_predictions(list(bad = c(1, 1)), 1:2), "candidate 'bad'")
+loss <- function(truth, pred) mean(abs(truth - pred))
+fails(score_predictions(1:2, 1:2, loss), "require")
+custom <- select_predictions(list(bad = 2:1, good = 1:2), 1:2, loss, greater_is_better = FALSE)
+stopifnot(custom$selected_resolution == "good", custom$metric == "custom")
+near(score_predictions(c("A", "B"), c("A", "A"), "accuracy"), 0.5)
+near(score_predictions(factor(c("A", "B")), factor(c("A", "A")), "accuracy"), 0.5)
+for (truth in list(numeric(), NA_real_, Inf, matrix(1), 1:2, TRUE)) fails(score_predictions(truth, 1, "MSE"))
+fails(score_predictions(1, 1, "MSE", greater_is_better = TRUE))
+fails(select_predictions(list(), 1))
+for (value in list(c(1, 2), TRUE, 1i, NA_real_))
+  fails(score_predictions(1, 1, function(a, b) value, greater_is_better = TRUE))
+fails(select_resolution(training, validation[c("x2", "y")], errors = "record"))
+bad <- validation; bad$x1 <- NA_real_; fails(select_resolution(training, bad, errors = "record"))
+bad$x1 <- "bad"; fails(select_resolution(training, bad))
+calls <- 0L
+fit <- function(x, y) {
+  calls <<- calls + 1L
+  if (y[1] == 2) stop("intentional failure")
+  list(offset = 1)
+}
+predict_callback <- function(model, x) model$offset + 2 * x$x1 - x$x2
+custom <- select_resolution(training, validation, metric = "MSE", fit_func = fit,
+                            predict_func = predict_callback, errors = "record")
+stopifnot(calls == 2L, custom$selected_resolution == "fine")
+near(predict(custom, test[c("x1", "x2")]), test$y)
+tasks <- fixture("tasks.csv")
+ranked <- rank_resolutions(tasks)
+stopifnot(ranked$selected_resolution == "fine", identical(ranked$scores$resolution, c("fine", "coarse", "cell")))
+near(ranked$scores$score, c(5/3, 2, 7/3))
+fails(rank_resolutions(tasks[-1, ])); fails(rank_resolutions(rbind(tasks, tasks[1, ])))
+for (col in c("score", "weight", "greater_is_better")) {
+  bad <- tasks; bad[[col]] <- NA; fails(rank_resolutions(bad))
+}
+bad <- tasks; bad$weight <- 0; fails(rank_resolutions(bad))
+bad <- tasks; bad$weight[1] <- 3; fails(rank_resolutions(bad))
+bad <- tasks; bad$greater_is_better[1] <- FALSE; fails(rank_resolutions(bad))
+bad <- tasks; bad$greater_is_better <- 1; fails(rank_resolutions(bad))
+bad <- tasks; bad$weight <- 1e308; stopifnot(is.finite(rank_resolutions(bad)$score))
+legacy <- suppressWarnings(adaptPooling(lapply(training, function(d) d[c("y", "x1", "x2")]),
+                                       validation[c("y", "x1", "x2")], "MSE"))
+stopifnot(legacy$selected_resolution == "fine")
+cat("ASP R behavior and shared fixture checks passed.\n")

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asp-pooling"
+version = "0.1.0"
+description = "Adaptive Sample Pooling: select a resolution using downstream validation tasks"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Yi Man", email = "yman4@jhu.edu"}]
+dependencies = ["numpy>=1.21", "pandas>=1.3", "scikit-learn>=1.0"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=1.12"]
+dev = ["build>=0.10", "twine>=4"]
+
+[project.urls]
+Homepage = "https://github.com/yiman589/ASP"
+Issues = "https://github.com/yiman589/ASP/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

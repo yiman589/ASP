@@ -1,0 +1,8 @@
+export(select_resolution)
+export(evaluate_models)
+export(select_predictions)
+export(score_predictions)
+export(rank_resolutions)
+export(adaptPooling)
+S3method(predict,asp_selection)
+S3method(print,asp_selection)
