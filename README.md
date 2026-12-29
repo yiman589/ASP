@@ -1,22 +1,17 @@
 # ASP: Adaptive Sample Pooling
 
-ASP selects a sample pooling resolution using downstream validation tasks.
-Supply prepared datasets, fitted models, predictions, or evaluation scores;
-receive the selected resolution, its model when available, and a ranked score
-table. **The R and Python packages implement the same selection rules.**
+ASP selects a sample pooling resolution based on performance on a **tuning set
+(validation set)**, with a focus on single-cell genomics. Both R and Python use
+one function, `ASP`.
 
-ASP does not currently construct pseudobulk profiles or metacells. Resolution
-names are user-defined identifiers, and the choice depends on your evaluation
-objective. Author: Yi Man · yman4@jhu.edu · MIT license · Version 0.1.0.
+Provide training datasets that you have already prepared at different resolutions
+and a separate tuning dataset. ASP fits a model on each training dataset,
+evaluates every model on the same tuning set, and returns the best resolution
+and its fitted model. ASP does not create pseudobulk profiles or metacells.
 
-## Installation
+## Install
 
-The R package lives at the repository root; the Python distribution lives in
-`python/`. Install only the language you need. Neither requires the other.
-GitHub installation works after this repository is published as `yiman589/ASP`.
-This version is not published to CRAN or PyPI.
-
-**R >= 4.1**
+**R**
 
 ```r
 install.packages("remotes") # once
@@ -24,101 +19,73 @@ remotes::install_github("yiman589/ASP")
 library(ASP)
 ```
 
-For a local checkout: run `R CMD INSTALL .` from the repository root. The R
-package uses only base R and `stats`.
-
-**Python >= 3.9**
+**Python**
 
 ```bash
 python -m pip install "git+https://github.com/yiman589/ASP.git#subdirectory=python"
-# Or, from a local checkout:
-python -m pip install ./python
 ```
 
-The distribution name is `asp-pooling`; import it as `asp`. Dependencies are
-NumPy, pandas, and scikit-learn. PyTorch is optional.
+From a local checkout, use `R CMD INSTALL .` or `python -m pip install ./python`.
+R requires R >=4.1; Python requires Python >=3.9, NumPy, pandas, and scikit-learn.
 
-## Quick start
-
-These synthetic tables stand in for already prepared candidate resolutions.
-Rows are observations; columns contain numeric features and one response. They
-demonstrate the interface, not the biological effectiveness of pooling.
-
-```python
-import pandas as pd
-from asp import select_resolution
-
-cell = pd.DataFrame({"x": [0., 1., 2., 3.], "y": [1., 2., 3., 4.]})
-fine = pd.DataFrame({"x": [0., 1., 2.], "y": [1., 3., 5.]})
-validation = pd.DataFrame({"x": [4., 5., 6.], "y": [9., 11., 13.]})
-result = select_resolution({"cell": cell, "fine": fine}, validation, metric="MSE")
-print(result.selected_resolution) # fine
-print(result.scores)
-predictions = result.predict(pd.DataFrame({"x": [7., 8.]})) # [15, 17]
-model = result.model
-```
+## R example
 
 ```r
 library(ASP)
-cell <- data.frame(x = 0:3, y = 1:4)
-fine <- data.frame(x = 0:2, y = c(1, 3, 5))
-validation <- data.frame(x = 4:6, y = c(9, 11, 13))
-result <- select_resolution(list(cell = cell, fine = fine), validation, metric = "MSE")
+
+training_data <- list(
+  cell = data.frame(x = 0:3, y = 1:4),
+  fine = data.frame(x = 0:2, y = c(1, 3, 5))
+)
+tuning_data <- data.frame(x = 4:6, y = c(9, 11, 13))
+
+result <- ASP(training_data, tuning_data, metric = "MSE")
 result$selected_resolution # "fine"
 result$scores
-predictions <- predict(result, data.frame(x = c(7, 8))) # 15, 17
-model <- result$model
+predict(result$model, newdata = data.frame(x = c(7, 8))) # 15, 17
 ```
 
-## Choose an entry point
+## Python example
 
-| Your input | Function in both languages | Result |
-| --- | --- | --- |
-| Prepared training datasets and validation data | `select_resolution` | Selected resolution and fitted model |
-| Fitted models and validation data | `evaluate_models` | Selected existing model; no retraining |
-| Aligned predictions and outcomes | `select_predictions` | Selected resolution; optional supplied model |
-| One score per resolution and evaluation task | `rank_resolutions` | Selection by weighted mean task rank |
-| Truth and predictions for one model | `score_predictions` | One metric value |
+```python
+import pandas as pd
+from asp import ASP
 
-Metrics include PCC, SCC, MSE, RMSE, MAE, R2, accuracy, and custom scalar scores.
-Default fitting uses linear regression with an intercept. Supply fitting and
-prediction callbacks for classification or another model family. Native model
-objects differ between languages; shared scoring/ranking rules are equivalent.
+training_data = {
+    "cell": pd.DataFrame({"x": [0, 1, 2, 3], "y": [1, 2, 3, 4]}),
+    "fine": pd.DataFrame({"x": [0, 1, 2], "y": [1, 3, 5]}),
+}
+tuning_data = pd.DataFrame({"x": [4, 5, 6], "y": [9, 11, 13]})
 
-## Tutorials and documentation
+result = ASP(training_data, tuning_data, metric="MSE")
+print(result["selected_resolution"]) # fine
+print(result["scores"])
+result["model"].predict(pd.DataFrame({"x": [7, 8]})) # [15, 17]
+```
 
-- [Python walkthrough](docs/tutorial-python.md) · [executable script](inst/tutorials/python_workflow.py)
-- [R walkthrough](docs/tutorial-r.md) · [executable script](inst/tutorials/r_workflow.R)
-- [Multiple tasks and external checkpoints](docs/evaluation-tasks.md)
-- [API and cross-language contract](docs/api.md)
-- [Validation design](docs/validation.md)
-- [Development and tests](CONTRIBUTING.md)
-- [Local verification results](docs/verification.md)
-- [GitHub publication instructions](docs/releasing.md)
+## Inputs and results
 
-R includes installed help pages (`?ASP::select_resolution`) and tutorials.
-Python includes public docstrings (`help(select_resolution)`). Both test suites
-use the same [synthetic fixtures](inst/extdata/), and CI checks numerical parity.
+Each dataset has observations in rows and numeric features plus an outcome in
+columns. All datasets must share feature names, but training row counts may
+vary. The outcome defaults to `y`; change it with `response="your_column"`.
+Missing and non-finite values are rejected.
 
-## Interpreting a selection
+The default model is linear regression. `metric` can be `"PCC"` (Pearson,
+maximize; default), `"SCC"` (Spearman, maximize), or `"MSE"` (minimize).
+The result is an R list or Python dictionary with `selected_resolution`, `score`,
+`model`, and `scores`. Scores are measured on the tuning set. Exact ties select
+the first resolution; failed fits or undefined scores produce an error.
 
-The winner is the best observed candidate for your validation objective. It is
-not a universal optimal resolution or an unbiased test-performance estimate.
-Split biological subjects **before** constructing training resolutions. Fit
-transformations only on training data and compare candidates on the same
-validation observations. Use an untouched test set for the final assessment.
-ASP does not infer independence between donors, samples, cells, or perturbations.
+For another model, pass `fit_func(x, y)` and, if needed,
+`predict_func(model, x)`. A custom `metric(truth, prediction)` must return one
+finite number and specify `greater_is_better` (`TRUE`/`FALSE` in R,
+`True`/`False` in Python). See `?ASP` in R or `help(ASP)` in Python.
 
-Exact ties use input order. Undefined scores raise by default; `errors="record"`
-retains candidate failures in the score table and selects among successful
-candidates. All failures still raise, as do schema errors. No automatic refit on
-validation data occurs. Prediction-only selection cannot return a model unless
-you also supply one.
+The tuning set is used for selection, never for fitting. Split samples before
+preparing resolutions, and reserve a separate test set for final assessment.
+There is no automatic refitting after selection.
 
-## Prototype compatibility
+Runnable tutorials: [R](inst/tutorials/ASP.R) and [Python](inst/tutorials/ASP.py).
+The examples use synthetic data and do not establish a biological optimum.
 
-`adaptPooling` (R) and `adapt_pooling` (Python) remain as deprecated wrappers.
-Their historical `test_data` argument is used for selection and must be treated
-as validation data. R matrix-interface models now use explicit callbacks instead
-of silently falling back after a formula-fit error. Install the Python package
-before using the prototype import shims in `python/core.py`.
+Author: Yi Man · yman4@jhu.edu · [MIT license](LICENSE.md)

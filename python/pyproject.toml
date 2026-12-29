@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "asp-pooling"
 version = "0.1.0"
-description = "Adaptive Sample Pooling: select a resolution using downstream validation tasks"
+description = "Adaptive Sample Pooling: select a resolution using a tuning set"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -17,10 +17,6 @@ classifiers = [
   "Operating System :: OS Independent",
   "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
-
-[project.optional-dependencies]
-torch = ["torch>=1.12"]
-dev = ["build>=0.10", "twine>=4"]
 
 [project.urls]
 Homepage = "https://github.com/yiman589/ASP"

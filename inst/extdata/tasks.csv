@@ -1,7 +1,0 @@
-resolution,task,score,greater_is_better,weight
-cell,expression,0.6,TRUE,2
-fine,expression,0.8,TRUE,2
-coarse,expression,0.8,TRUE,2
-cell,response,1,FALSE,1
-fine,response,2,FALSE,1
-coarse,response,4,FALSE,1

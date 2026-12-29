@@ -3,11 +3,10 @@ Type: Package
 Title: Adaptive Sample Pooling
 Version: 0.1.0
 Authors@R: person("Yi", "Man", email = "yman4@jhu.edu", role = c("aut", "cre"))
-Description: Select a sample pooling resolution using downstream validation
-    tasks. Fit models on user-prepared candidate datasets, compare existing
-    models or predictions, and combine multiple evaluation tasks using weighted
-    ranks. Return the selected model and an auditable score table. Pooling and
-    metacell construction are intentionally outside the package scope.
+Description: Fit a model on each user-prepared sample pooling resolution
+    and select the resolution with the best performance on a separate tuning
+    (validation) set. Return the selected resolution, its fitted model, and
+    the tuning scores. Does not construct pseudobulk profiles or metacells.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
